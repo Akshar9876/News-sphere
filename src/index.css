@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+/* ============================================================
+   NewsSphere India — Design Tokens
+   A newsroom-wire aesthetic: cool stone paper / deep ink navy,
+   a single saffron "wire" accent, editorial serif headlines.
+   ============================================================ */
+@theme {
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #eeefea;
+  --color-paper-raised: #f8f8f4;
+  --color-ink: #10131b;
+  --color-ink-raised: #171b26;
+
+  --color-accent: #e0a339;
+  --color-accent-soft: #f2d59a;
+  --color-teal: #146b56;
+  --color-signal: #c4362e;
+
+  --color-line-light: rgba(16, 19, 27, 0.1);
+  --color-line-dark: rgba(244, 243, 239, 0.12);
+}
+
+:root {
+  color-scheme: light;
+  --bg: var(--color-paper);
+  --bg-raised: var(--color-paper-raised);
+  --fg: var(--color-ink);
+  --fg-muted: rgba(16, 19, 27, 0.62);
+  --fg-subtle: rgba(16, 19, 27, 0.42);
+  --line: var(--color-line-light);
+  --accent: var(--color-accent);
+  --shadow-card: 0 1px 2px rgba(16, 19, 27, 0.04), 0 8px 24px -12px rgba(16, 19, 27, 0.18);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg: var(--color-ink);
+  --bg-raised: var(--color-ink-raised);
+  --fg: #f4f3ef;
+  --fg-muted: rgba(244, 243, 239, 0.68);
+  --fg-subtle: rgba(244, 243, 239, 0.44);
+  --line: var(--color-line-dark);
+  --accent: var(--color-accent);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.6);
+}
+
+* {
+  border-color: var(--line);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg-subtle) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--fg-subtle);
+  border-radius: 999px;
+}
+
+/* Focus states — always visible, never suppressed */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Utility: editorial hairline */
+.hairline {
+  border-top: 1px solid var(--line);
+}
+
+/* The Wire — signature scrolling ticker */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ticker-track {
+  animation: ticker-scroll 38s linear infinite;
+}
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(196, 54, 46, 0.55);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 4px rgba(196, 54, 46, 0);
+  }
+}
+.live-dot {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}
+
+/* Skeleton shimmer */
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-raised) 0%,
+    var(--line) 50%,
+    var(--bg-raised) 100%
+  );
+  background-size: 800px 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
