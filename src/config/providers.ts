@@ -13,6 +13,13 @@ export interface ProviderConfig {
 }
 
 export const PROVIDERS: Record<NewsProviderId, ProviderConfig> = {
+  auto: {
+  id: "auto",
+  label: "Automatic",
+  baseUrl: "",
+  docsUrl: "",
+  requiresKey: false,
+},
   newsapi: {
     id: "newsapi",
     label: "NewsAPI.org",
@@ -40,5 +47,12 @@ export const PROVIDERS: Record<NewsProviderId, ProviderConfig> = {
     baseUrl: "http://api.mediastack.com/v1",
     docsUrl: "https://mediastack.com/documentation",
     requiresKey: true,
+  },
+  mock: {
+  id: "mock",
+  label: "Offline Sample Data",
+  baseUrl: "",
+  docsUrl: "",
+  requiresKey: false,
   },
 };

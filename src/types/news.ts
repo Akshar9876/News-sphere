@@ -65,7 +65,7 @@ export interface Bookmark {
 
 export type ThemeMode = "light" | "dark" | "system";
 
-export type NewsProviderId = "auto" | "newsapi" | "gnews" | "newsdata" | "mediastack";
+export type NewsProviderId = "newsapi" | "auto" | "newsapi" | "gnews" | "newsdata" | "mediastack" |"mock" ;
 
 export type SortOrder = "newest" | "oldest" | "trending";
 

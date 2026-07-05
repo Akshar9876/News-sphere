@@ -12,7 +12,12 @@ import { SOURCE_MAP } from "@/constants/sources";
 import { http, NewsServiceError, toNewsServiceError } from "@/lib/http";
 import { estimateReadingTime, slugify } from "@/utils/format";
 import { dedupeArticles } from "@/utils/dedupe";
-
+import { generateMockArticles } from "@/services/mockData";
+import {
+  getHealthyProviders,
+  markProviderFailed,
+  markProviderHealthy,
+} from "@/services/providerManager";
 /**
  * ─────────────────────────────────────────────────────────────────────────
  * newsService — the single integration point between the UI and any news
@@ -39,9 +44,22 @@ interface FetchOptions {
 }
 
 function activeProvider(): NewsProviderId {
+  try {
+    const raw = localStorage.getItem("newssphere:settings");
+
+    if (raw) {
+      const settings = JSON.parse(raw);
+
+      if (settings.provider) {
+        return settings.provider as NewsProviderId;
+      }
+    }
+  } catch {
+    // Ignore invalid localStorage
+  }
+
   return env.provider;
 }
-
 /**
  * Builds a search query string from a category's keyword list — but each
  * provider parses query syntax differently, so this is provider-aware:
@@ -223,15 +241,58 @@ async function fetchFromMediastack(
   const articles = (data.data ?? []) as Record<string, unknown>[];
   return articles.map((a, i) => normalizeGeneric(a, category, i));
 }
+async function fetchFromMock(
+  category: CategoryId,
+  opts: FetchOptions,
+): Promise<NewsArticle[]> {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  const all = generateMockArticles(category, 60);
+
+  const pageSize = opts.pageSize ?? 20;
+  const page = opts.page ?? 1;
+  const start = (page - 1) * pageSize;
+
+  return all.slice(start, start + pageSize);
+}
+async function fetchHomeHeadlinesMock(): Promise<NewsArticle[]> {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  return generateMockArticles("miscellaneous", 50);
+}
+async function fetchFromAuto(
+  category: CategoryId,
+  opts: FetchOptions,
+): Promise<NewsArticle[]> {
+  const providers = getHealthyProviders();
+
+  for (const provider of providers) {
+    try {
+      const articles = await ADAPTERS[provider](category, opts);
+
+      if (articles.length > 0) {
+        markProviderHealthy(provider);
+        return articles;
+      }
+    } catch (err) {
+      console.warn(`${provider} failed`, err);
+      markProviderFailed(provider);
+    }
+  }
+
+  return fetchFromMock(category, opts);
+}
 
 const ADAPTERS: Record<
   NewsProviderId,
   (category: CategoryId, opts: FetchOptions) => Promise<NewsArticle[]>
 > = {
+  auto: fetchFromAuto,
   newsapi: fetchFromNewsApi,
   gnews: fetchFromGNews,
   newsdata: fetchFromNewsData,
   mediastack: fetchFromMediastack,
+  mock: fetchFromMock,
 };
 
 /**
@@ -295,11 +356,33 @@ async function fetchHomeHeadlinesMediastack(): Promise<NewsArticle[]> {
   return articles.map((a, i) => normalizeGeneric(a, "miscellaneous", i));
 }
 
+async function fetchHomeHeadlinesAuto(): Promise<NewsArticle[]> {
+  const providers = getHealthyProviders();
+
+  for (const provider of providers) {
+    try {
+      const articles = await HOME_ADAPTERS[provider]();
+
+      if (articles.length > 0) {
+        markProviderHealthy(provider);
+        return articles;
+      }
+    } catch (err) {
+      console.warn(`${provider} failed`, err);
+      markProviderFailed(provider);
+    }
+  }
+
+  return fetchHomeHeadlinesMock();
+}
+
 const HOME_ADAPTERS: Record<NewsProviderId, () => Promise<NewsArticle[]>> = {
+  auto: fetchHomeHeadlinesAuto,
   newsapi: fetchHomeHeadlinesNewsApi,
   gnews: fetchHomeHeadlinesGNews,
   newsdata: fetchHomeHeadlinesNewsData,
   mediastack: fetchHomeHeadlinesMediastack,
+  mock: fetchHomeHeadlinesMock,
 };
 
 function buildHomeSections(all: NewsArticle[]): HomeFeedResult {
@@ -309,12 +392,12 @@ function buildHomeSections(all: NewsArticle[]): HomeFeedResult {
   const trendingTagged = all.filter((a) => a.trending);
 
   return {
-    hero: sorted[0] ?? null,
-    trending: (trendingTagged.length >= 5 ? trendingTagged : sorted).slice(0, 10),
-    latest: sorted.slice(1, 13),
-    editorsPicks: shuffleStable(all, 5).slice(0, 6),
-    mostRead: shuffleStable(all, 13).slice(0, 6),
-  };
+  hero: sorted[0] ?? null,
+  trending: (trendingTagged.length >= 5 ? trendingTagged : sorted).slice(0, 10),
+  latest: sorted.slice(1, 13),
+  editorsPicks: shuffleStable(all, 5).slice(0, 6),
+  mostRead: shuffleStable(all, 13).slice(0, 6),
+};
 }
 
 /**
